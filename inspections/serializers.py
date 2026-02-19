@@ -12,7 +12,7 @@ class InspectionResponseSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InspectionResponse
-        fields = ['id', 'checklist_item', 'checklist_item_detail', 'status', 'notes', 'photo', 'photo_timestamp']
+        fields = ['id', 'checklist_item', 'checklist_item_detail', 'status', 'is_critical', 'notes', 'photo', 'photo_timestamp']
 
     def update(self, instance, validated_data):
         if 'photo' in validated_data and validated_data['photo']:
@@ -33,8 +33,8 @@ class InspectionListSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'property', 'property_name', 'area', 'area_name',
             'inspector', 'inspector_name', 'template', 'template_name',
-            'status', 'notes', 'started_at', 'completed_at',
-            'response_count', 'total_items'
+            'status', 'rating', 'notes', 'started_at', 'completed_at',
+            'response_count', 'total_items', 'parent_inspection'
         ]
 
     def get_response_count(self, obj):
@@ -56,18 +56,18 @@ class InspectionDetailSerializer(serializers.ModelSerializer):
         fields = [
             'id', 'property', 'property_detail', 'area', 'area_detail',
             'inspector', 'inspector_detail', 'template', 'template_detail',
-            'status', 'notes', 'signature', 'started_at', 'completed_at', 'responses'
+            'status', 'rating', 'notes', 'signature', 'started_at', 'completed_at',
+            'responses', 'parent_inspection'
         ]
 
 
 class InspectionCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Inspection
-        fields = ['id', 'property', 'area', 'inspector', 'template']
+        fields = ['id', 'property', 'area', 'inspector', 'template', 'parent_inspection']
 
     def create(self, validated_data):
         from templates_app.models import ChecklistItem
-        from .models import InspectionResponse
         inspection = super().create(validated_data)
         items = ChecklistItem.objects.filter(template=inspection.template)
         InspectionResponse.objects.bulk_create([
@@ -80,4 +80,4 @@ class InspectionCreateSerializer(serializers.ModelSerializer):
 class InspectionUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Inspection
-        fields = ['status', 'notes', 'signature', 'completed_at']
+        fields = ['status', 'rating', 'notes', 'signature', 'completed_at']
